@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Resume Analyser</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <main class="container">
+    <nav class="auth-bar glass">
+      <div id="auth-guest" class="auth-row">
+        <span class="auth-hint">Guest Mode (Log in to save analysis history)</span>
+        <div class="auth-inputs">
+          <input type="email" id="auth-email" placeholder="Email" />
+          <input type="password" id="auth-password" placeholder="Password (6+ chars)" />
+          <button type="button" id="login-btn" class="btn-secondary">Log In</button>
+          <button type="button" id="register-btn" class="btn-secondary">Sign Up</button>
+        </div>
+      </div>
+      <div id="auth-user" class="auth-row hidden">
+        <span>Signed in as <strong id="user-email"></strong></span>
+        <button type="button" id="logout-btn" class="btn-secondary">Log Out</button>
+      </div>
+    </nav>
+
+    <header class="header">
+      <div class="badge">AI-Powered Career Intelligence</div>
+      <h1>AI Resume <span>Analyser</span></h1>
+      <p>Upload your resume and paste a target job description to uncover compatibility scores, missing skills, and personalized improvement recommendations.</p>
+    </header>
+
+    <section class="card glass">
+      <form id="analyze-form">
+        <div class="grid">
+          <div class="form-group">
+            <label for="resume-input">1. Upload Resume</label>
+            <div id="drop-zone" class="drop-zone">
+              <input type="file" id="resume-input" name="resume" accept=".pdf,.docx,.txt,.png,.jpg,.jpeg,.webp" hidden required />
+              <div class="upload-icon">📄</div>
+              <p id="drop-text">Drag &amp; drop your resume here, or <span class="browse-link">browse</span></p>
+              <span class="hint">Supports PDF, DOCX, TXT, PNG, JPG, WEBP (max 5 MB)</span>
+              <p id="file-name" class="file-name"></p>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="jd-input">2. Target Job Description</label>
+            <textarea
+              id="jd-input"
+              name="job_description"
+              rows="9"
+              placeholder="Paste the job title, required skills, and responsibilities here..."
+              required
+            ></textarea>
+          </div>
+        </div>
+
+        <button type="submit" id="submit-btn" class="btn-primary">
+          <span>Upload &amp; Analyse Resume</span>
+        </button>
+      </form>
+    </section>
+
+    <section id="result-card" class="card glass hidden">
+      <div class="result-header">
+        <div>
+          <h2>Analysis Results</h2>
+          <p id="result-meta" class="meta-text"></p>
+        </div>
+        <div class="header-actions">
+          <span id="phase-pill" class="status-pill">Phase 6 &amp; 7</span>
+          <button type="button" id="download-pdf-btn" class="btn-secondary">Download PDF Report</button>
+        </div>
+      </div>
+
+      <div class="overall-banner">
+        <div>
+          <span class="overall-label">Overall Compatibility Score</span>
+          <span id="overall-verdict" class="verdict-pill">--</span>
+        </div>
+        <span id="overall-score" class="overall-value">--%</span>
+      </div>
+
+      <p id="ai-summary" class="summary-box"></p>
+
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <span class="metric-label">Keyword Score</span>
+          <span id="keyword-score" class="metric-value">--%</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">Semantic Score</span>
+          <span id="semantic-score" class="metric-value">--%</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">Skill Coverage</span>
+          <span id="skill-coverage" class="metric-value">--%</span>
+        </div>
+      </div>
+
+      <div class="skills-section">
+        <div class="skills-group">
+          <h3>Matched Skills</h3>
+          <div id="matched-skills" class="badge-list"></div>
+        </div>
+        <div class="skills-group">
+          <h3>Missing Skills</h3>
+          <div id="missing-skills" class="badge-list"></div>
+        </div>
+      </div>
+
+      <div class="insights-section">
+        <div class="insight-box">
+          <h3>Experience Gaps</h3>
+          <ul id="experience-gaps"></ul>
+        </div>
+        <div class="insight-box">
+          <h3>Personalized Recommendations</h3>
+          <ul id="recommendations-list"></ul>
+        </div>
+      </div>
+
+      <details class="preview-details">
+        <summary>Extracted Resume Preview</summary>
+        <pre id="result-output"></pre>
+      </details>
+    </section>
+
+    <section id="error-card" class="card error hidden">
+      <p id="error-output"></p>
+    </section>
+
+    <section id="history-card" class="card glass hidden">
+      <div class="result-header">
+        <h2>Past Analyses</h2>
+        <span class="meta-text">Click an item to reload</span>
+      </div>
+      <div id="history-list" class="history-list"></div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
