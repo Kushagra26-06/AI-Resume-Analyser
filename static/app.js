@@ -171,24 +171,40 @@ function renderSkillBadges(containerId, skills, type, emptyText) {
 }
 
 // --- Phase 8: Auth & History ---
-const authGuest = document.getElementById("auth-guest");
-const authUser = document.getElementById("auth-user");
+const loginPage = document.getElementById("login-page");
+const analyserApp = document.getElementById("analyser-app");
+const authErrorEl = document.getElementById("auth-error");
+const authEmailInput = document.getElementById("auth-email");
+const authPasswordInput = document.getElementById("auth-password");
 const userEmailEl = document.getElementById("user-email");
 const historyCard = document.getElementById("history-card");
 const historyList = document.getElementById("history-list");
+
+function showAuthError(message) {
+  authErrorEl.textContent = message;
+  authErrorEl.classList.remove("hidden");
+}
+
+function clearAuthError() {
+  authErrorEl.textContent = "";
+  authErrorEl.classList.add("hidden");
+}
 
 async function checkAuth() {
   try {
     const res = await fetch("/api/auth/me");
     const data = await res.json();
     if (data.user) {
-      authGuest.classList.add("hidden");
-      authUser.classList.remove("hidden");
-      userEmailEl.textContent = data.user.email;
+      loginPage.classList.add("hidden");
+      analyserApp.classList.remove("hidden");
+      if (userEmailEl) userEmailEl.textContent = data.user.email;
+      clearAuthError();
       loadHistory();
     } else {
-      authGuest.classList.remove("hidden");
-      authUser.classList.add("hidden");
+      loginPage.classList.remove("hidden");
+      analyserApp.classList.add("hidden");
+      resultCard.classList.add("hidden");
+      errorCard.classList.add("hidden");
       historyCard.classList.add("hidden");
     }
   } catch {
@@ -197,9 +213,9 @@ async function checkAuth() {
 }
 
 async function handleAuth(endpoint) {
-  errorCard.classList.add("hidden");
-  const email = document.getElementById("auth-email").value.trim();
-  const password = document.getElementById("auth-password").value;
+  clearAuthError();
+  const email = authEmailInput.value.trim();
+  const password = authPasswordInput.value;
   try {
     const res = await fetch(endpoint, {
       method: "POST",
@@ -210,12 +226,29 @@ async function handleAuth(endpoint) {
     if (!res.ok) throw new Error(data.detail || "Authentication failed.");
     await checkAuth();
   } catch (err) {
-    showError(err.message);
+    showAuthError(err.message);
   }
 }
 
 document.getElementById("login-btn").addEventListener("click", () => handleAuth("/api/auth/login"));
 document.getElementById("register-btn").addEventListener("click", () => handleAuth("/api/auth/register"));
+const togglePasswordBtn = document.getElementById("toggle-password");
+if (togglePasswordBtn) {
+  togglePasswordBtn.addEventListener("click", () => {
+    const isHidden = authPasswordInput.type === "password";
+    authPasswordInput.type = isHidden ? "text" : "password";
+    togglePasswordBtn.setAttribute("aria-label", isHidden ? "Hide password" : "Show password");
+    togglePasswordBtn.setAttribute("title", isHidden ? "Hide password" : "Show password");
+  });
+}
+[authEmailInput, authPasswordInput].forEach((input) => {
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      handleAuth("/api/auth/login");
+    }
+  });
+});
 document.getElementById("logout-btn").addEventListener("click", async () => {
   await fetch("/api/auth/logout", { method: "POST" });
   await checkAuth();
@@ -255,3 +288,137 @@ async function loadHistory() {
 }
 
 checkAuth();
+
+// --- Light Blue & Green Tail Sparkle Cursor ---
+(function initSparkleCursor() {
+  const canvas = document.getElementById("cursor-canvas");
+  if (!canvas || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    return;
+  }
+
+  const ctx = canvas.getContext("2d");
+  let width = (canvas.width = window.innerWidth);
+  let height = (canvas.height = window.innerHeight);
+
+  window.addEventListener("resize", () => {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+  });
+
+  const trail = [];
+  const sparkles = [];
+  const maxTrail = 22;
+  const colors = ["#0284c7", "#0369a1", "#059669", "#047857"];
+
+  let mouseX = -100;
+  let mouseY = -100;
+  let isInside = false;
+
+  window.addEventListener("mousemove", (e) => {
+    const prevX = mouseX;
+    const prevY = mouseY;
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+    isInside = true;
+
+    trail.push({ x: mouseX, y: mouseY, life: 1 });
+    if (trail.length > maxTrail) trail.shift();
+
+    const dist = Math.hypot(mouseX - prevX, mouseY - prevY);
+    const spawnCount = Math.min(4, Math.max(1, Math.floor(dist / 8)));
+    for (let i = 0; i < spawnCount; i++) {
+      sparkles.push({
+        x: mouseX + (Math.random() - 0.5) * 8,
+        y: mouseY + (Math.random() - 0.5) * 8,
+        vx: (Math.random() - 0.5) * 1.4,
+        vy: (Math.random() - 0.5) * 1.4,
+        size: Math.random() * 2.2 + 0.8,
+        life: 1,
+        decay: Math.random() * 0.03 + 0.025,
+        color: colors[Math.floor(Math.random() * colors.length)],
+      });
+    }
+  });
+
+  document.addEventListener("mouseleave", () => {
+    isInside = false;
+  });
+
+  function render() {
+    ctx.clearRect(0, 0, width, height);
+
+    // Draw tapering glowing tail
+    if (trail.length > 1) {
+      for (let i = 1; i < trail.length; i++) {
+        const p0 = trail[i - 1];
+        const p1 = trail[i];
+        const progress = i / trail.length;
+
+        const grad = ctx.createLinearGradient(p0.x, p0.y, p1.x, p1.y);
+        grad.addColorStop(0, `rgba(4, 120, 87, ${progress * 0.62})`);
+        grad.addColorStop(1, `rgba(3, 105, 161, ${progress * 0.78})`);
+
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = progress * 8.5;
+        ctx.lineCap = "round";
+        ctx.shadowColor = "#0369a1";
+        ctx.shadowBlur = 10;
+        ctx.stroke();
+      }
+    }
+
+    // Age trail points
+    for (let i = trail.length - 1; i >= 0; i--) {
+      trail[i].life -= 0.06;
+      if (trail[i].life <= 0) trail.splice(i, 1);
+    }
+
+    // Draw & update sparkles
+    for (let i = sparkles.length - 1; i >= 0; i--) {
+      const s = sparkles[i];
+      s.x += s.vx;
+      s.y += s.vy;
+      s.life -= s.decay;
+      if (s.life <= 0) {
+        sparkles.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = s.life;
+      ctx.fillStyle = s.color;
+      ctx.shadowColor = s.color;
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Draw bright glowing triangle cursor head
+    if (isInside) {
+      ctx.save();
+      ctx.translate(mouseX, mouseY);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(18, 9);
+      ctx.lineTo(8, 11);
+      ctx.lineTo(5, 20);
+      ctx.closePath();
+      ctx.fillStyle = "#7dd3fc";
+      ctx.strokeStyle = "#0369a1";
+      ctx.lineWidth = 1.4;
+      ctx.shadowColor = "#047857";
+      ctx.shadowBlur = 12;
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    requestAnimationFrame(render);
+  }
+
+  requestAnimationFrame(render);
+})();
